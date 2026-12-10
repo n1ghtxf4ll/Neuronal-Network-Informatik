@@ -35,7 +35,6 @@ def calc_out(picture):
     activation = picture
     for i in range(len(layers)):
         activation = layer(activation, weights[f"layer_{i}"], biases[f"layer_{i}"])
-        print(i)
     out = activation
     return out
 
@@ -56,15 +55,26 @@ def enter_cell(event, row, col):
 def stop_paint(event):
     mouse["down"] = False
 
+
+
+def calc_cost(activation, targets):
+    return 0.5*np.mean(np.sum((activation - targets)**2, axis=1))
+
+def backpropagation(activation):
+    cost = calc_cost(activation, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
+    print(cost)
+
+
+
 def finish():
     picture = grid_state.reshape(-1).astype(np.uint8)#
     picture = use_picture(picture)
     out = calc_out(picture)
-    print(out)
+    # End Screen
+    backpropagation(out)
 
 def use_picture(picture):
     return np.asarray(picture, dtype=float)
-    # activation ist das Array, das als Eingabe ans Netzwerk geht.
 
 root = tk.Tk()
 root.title("Zahl zeichnen")
