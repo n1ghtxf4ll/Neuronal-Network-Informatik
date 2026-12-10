@@ -9,11 +9,14 @@ mode = {"value": 1}
 mouse = {"down": False}
 cells = []
 
-def sigmoid(z):
-    return 1 / (1 + np.exp(-z))
+def ReLU(z):
+    return np.maximum(0, z)
 
 def layer(activation, weights, biases):
-    return sigmoid(weights @ activation + biases)
+    weights = np.asarray(weights, dtype=float)
+    biases = np.asarray(biases, dtype=float)
+    z = weights @ activation + biases
+    return ReLU(z)
 
 def get_json():
     base_dir = Path(__file__).resolve().parent
@@ -21,17 +24,18 @@ def get_json():
     with (base_dir / "params.json").open("r", encoding="utf-8") as file:
         params = json.load(file)
 
-    return [params["layers"], params["weights"], params["biases"]]
+    return params
 
 def calc_out(picture):
     params = get_json()
-    layers = params[0]
-    weights = params[1]
-    biases = params[2]
+    layers = params["layers"]
+    weights = params["weights"]
+    biases = params["biases"]
 
     activation = picture
-    for i in len(layers):
+    for i in range(len(layers)):
         activation = layer(activation, weights[f"layer_{i}"], biases[f"layer_{i}"])
+        print(i)
     out = activation
     return out
 
@@ -53,9 +57,10 @@ def stop_paint(event):
     mouse["down"] = False
 
 def finish():
-    picture = grid_state.reshape(-1).astype(np.uint8)
+    picture = grid_state.reshape(-1).astype(np.uint8)#
     picture = use_picture(picture)
     out = calc_out(picture)
+    print(out)
 
 def use_picture(picture):
     return np.asarray(picture, dtype=float)
