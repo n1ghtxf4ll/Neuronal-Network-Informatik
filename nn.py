@@ -18,6 +18,7 @@ parser.add_argument("--gui", "-g", action="store_true", help="Aktiviert Grafik")
 parser.add_argument("--train", "-t", action="store_true", help="Trainiert")
 parser.add_argument("--picture", "-p", type=float, nargs="+")
 parser.add_argument("--label", "-l", type=int)
+parser.add_argument("--noOut", "-n", action="store_true")
 
 args = parser.parse_args()
 
@@ -31,6 +32,7 @@ train = args.train
 gui = args.gui
 picture = args.picture
 arglabel = args.label
+noOut = args.noOut
 
 def ReLU(z):
     return np.maximum(0, z)
@@ -170,7 +172,7 @@ def backpropagation(ins, target_digit, learning_rate=0.01):
 
 
 def finish(label=None, result_window=None):
-    global gui, train, picture, arglabel
+    global gui, train, picture, arglabel, noOut
     if gui:
         if label is None and train:
             choose_target()
@@ -187,9 +189,9 @@ def finish(label=None, result_window=None):
         result_window.destroy()
     if gui:
         show_result(out[0])
-    else:
+        root.withdraw()
+    elif noOut == False:
         print(out[0])
-    root.withdraw()
 
 def softmax(values):
     values = np.asarray(values, dtype=float).reshape(-1)
