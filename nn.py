@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 
-SIZE = 16
+SIZE = 28
 grid_state = np.zeros((SIZE, SIZE), dtype=float)
 mode = {"value": 1}
 mouse = {"down": False}
