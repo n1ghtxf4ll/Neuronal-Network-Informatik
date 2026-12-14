@@ -24,7 +24,7 @@ args = parser.parse_args()
 if args.gui == False:
     if args.picture == None:
         raise Exception("No Picture to analyze!")
-    elif args.train and (args.label >=10 or args.label <=0):
+    elif args.train and (args.label is None or args.label < 0 or args.label > 9):
         raise Exception("No valid Label was set!")
 
 train = args.train
@@ -35,11 +35,14 @@ arglabel = args.label
 def ReLU(z):
     return np.maximum(0, z)
 
+def relu_derivative(x):
+    return (x > 0).astype(float)
+
 def layer(activation, weights, biases):
     weights = np.asarray(weights, dtype=float)
-    biases = np.asarray(biases, dtype=float)
-    z = weights @ activation + biases
-    return ReLU(z)
+    biases = np.asarray(biases, dtype=float).reshape(-1, 1)
+
+    return weights @ activation + biases
 
 def get_json():
     base_dir = Path(__file__).resolve().parent
@@ -49,17 +52,38 @@ def get_json():
 
     return params
 
+def save_json(params):
+    base_dir = Path(__file__).resolve().parent
+
+    with (base_dir / "params.json").open("w", encoding="utf-8") as file:
+        json.dump(params, file, indent=4)
+
 def calc_out(picture):
     params = get_json()
     layers = params["layers"]
     weights = params["weights"]
     biases = params["biases"]
 
-    activation = picture
+    activation = np.asarray(picture, dtype=float).reshape(-1, 1)
+
+    activations = [activation]
+    z_values = []
+
     for i in range(len(layers)):
-        activation = layer(activation, weights[f"layer_{i}"], biases[f"layer_{i}"])
-    out = activation
-    return out
+        z = layer(
+            activation,
+            weights[f"layer_{i}"],
+            biases[f"layer_{i}"]
+        )
+
+        z = np.asarray(z, dtype=float).reshape(-1, 1)
+
+        activation = ReLU(z)
+
+        z_values.append(z)
+        activations.append(activation)
+
+    return activation, activations, z_values
 
 def paint(row, col):
     grid_state[row, col] = mode["value"]
@@ -93,10 +117,55 @@ def calc_cost(activation, targets):
     targets = np.asarray(targets, dtype=float).reshape(1, -1)
     return np.mean(np.sum((activation - targets) ** 2, axis=1))
 
-def backpropagation(activation, target_digit):
-    targets = np.zeros(10, dtype=float)
+def backpropagation(ins, target_digit, learning_rate=0.01):
+
+    targets = np.zeros((10, 1), dtype=float)
     targets[target_digit] = 1.0
-    cost = calc_cost(activation, targets)
+
+    output = ins[0]
+    activations = ins[1]
+    z_values = ins[2]
+
+    params = get_json()
+    weights = params["weights"]
+    biases = params["biases"]
+
+    num_layers = len(z_values)
+
+    delta = (
+        2 * (output - targets)
+        * relu_derivative(z_values[-1])
+    )
+
+    for i in reversed(range(num_layers)):
+
+        grad_w = delta @ activations[i].T
+        grad_b = delta
+
+        # Vorheriges Delta berechnen
+        previous_delta = None
+
+        if i > 0:
+            previous_delta = (
+                np.asarray(weights[f"layer_{i}"]).T @ delta
+                * relu_derivative(z_values[i-1])
+            )
+
+        # Parameter aktualisieren
+        weights[f"layer_{i}"] = (
+            np.asarray(weights[f"layer_{i}"], dtype=float)
+            - learning_rate * grad_w
+        ).tolist()
+
+        biases[f"layer_{i}"] = (
+            np.asarray(biases[f"layer_{i}"], dtype=float).reshape(-1, 1)
+            - learning_rate * grad_b
+        ).flatten().tolist()
+
+        if previous_delta is not None:
+            delta = previous_delta
+
+    save_json(params)
 
 
 
@@ -117,9 +186,9 @@ def finish(label=None, result_window=None):
     if result_window is not None:
         result_window.destroy()
     if gui:
-        show_result(out)
+        show_result(out[0])
     else:
-        print(out)
+        print(out[0])
     root.withdraw()
 
 def softmax(values):
@@ -198,7 +267,7 @@ def choose_target():
         ).grid(row=row, column=column, padx=5, pady=5)
 
 def use_picture(picture):
-    return np.asarray(picture, dtype=float)
+    return np.asarray(picture, dtype=float) / 255.0
 
 if gui:
     root = tk.Tk()
