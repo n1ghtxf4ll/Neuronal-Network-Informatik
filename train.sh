@@ -30,7 +30,8 @@ for ((epoch=1; epoch<=EPOCHS; epoch++)); do
         python3 "$SCRIPT" \
             --train \
             --picture "${pixels[@]}" \
-            --label "$label"
+            --label "$label" \
+            --noOut
 
         ((count+=1))
 
