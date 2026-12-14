@@ -19,7 +19,7 @@ for ((epoch=1; epoch<=EPOCHS; epoch++)); do
 
     while IFS=',' read -r -a fields; do
 
-        [[ ${#fields[@]} -eq 257 ]] || {
+        [[ ${#fields[@]} -eq 785 ]] || {
             echo "Ungültige CSV-Zeile!"
             exit 1
         }
