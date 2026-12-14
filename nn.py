@@ -1,4 +1,5 @@
 import tkinter as tk
+import argparse
 import json
 from pathlib import Path
 import numpy as np
@@ -10,6 +11,26 @@ mouse = {"down": False}
 PIXEL_SIZE = 20
 CANVAS_SIZE = SIZE * PIXEL_SIZE
 pixels = []
+
+parser = argparse.ArgumentParser(description="Neuronal Network Python Script")
+
+parser.add_argument("--gui", "-g", action="store_true", help="Aktiviert Grafik")
+parser.add_argument("--train", "-t", action="store_true", help="Trainiert")
+parser.add_argument("--picture", "-p", type=float, nargs="+")
+parser.add_argument("--label", "-l", type=int)
+
+args = parser.parse_args()
+
+if args.gui == False:
+    if args.picture == None:
+        raise Exception("No Picture to analyze!")
+    elif args.train and (args.label >=10 or args.label <=0):
+        raise Exception("No valid Label was set!")
+
+train = args.train
+gui = args.gui
+picture = args.picture
+arglabel = args.label
 
 def ReLU(z):
     return np.maximum(0, z)
@@ -79,18 +100,26 @@ def backpropagation(activation, target_digit):
 
 
 
-def finish(target_digit=None, result_window=None):
-    if target_digit is None:
-        choose_target()
-        return
+def finish(label=None, result_window=None):
+    global gui, train, picture, arglabel
+    if gui:
+        if label is None and train:
+            choose_target()
+            return
 
-    picture = grid_state.reshape(-1).astype(np.uint8)#
-    picture = use_picture(picture)
+        picture = grid_state.reshape(-1).astype(np.uint8)#
+        picture = use_picture(picture)
+    else:
+        label = arglabel
     out = calc_out(picture)
-    backpropagation(out, target_digit)
+    if train:
+        backpropagation(out, label)
     if result_window is not None:
         result_window.destroy()
-    show_result(out)
+    if gui:
+        show_result(out)
+    else:
+        print(out)
     root.withdraw()
 
 def softmax(values):
@@ -171,45 +200,48 @@ def choose_target():
 def use_picture(picture):
     return np.asarray(picture, dtype=float)
 
-root = tk.Tk()
-root.title("Zahl zeichnen")
-root.bind_all("<ButtonRelease-1>", stop_paint)
+if gui:
+    root = tk.Tk()
+    root.title("Zahl zeichnen")
+    root.bind_all("<ButtonRelease-1>", stop_paint)
 
-canvas = tk.Canvas(
-    root,
-    width=CANVAS_SIZE,
-    height=CANVAS_SIZE,
-    bg="white",
-    highlightthickness=1,
-    highlightbackground="black"
-)
-canvas.grid(row=0, column=0, columnspan=SIZE)
-canvas.bind("<Button-1>", start_paint)
-canvas.bind("<B1-Motion>", drag_paint)
+    canvas = tk.Canvas(
+        root,
+        width=CANVAS_SIZE,
+        height=CANVAS_SIZE,
+        bg="white",
+        highlightthickness=1,
+        highlightbackground="black"
+    )
+    canvas.grid(row=0, column=0, columnspan=SIZE)
+    canvas.bind("<Button-1>", start_paint)
+    canvas.bind("<B1-Motion>", drag_paint)
 
-for row in range(SIZE):
-    row_pixels = []
-    for col in range(SIZE):
-        x1 = col * PIXEL_SIZE
-        y1 = row * PIXEL_SIZE
-        x2 = x1 + PIXEL_SIZE
-        y2 = y1 + PIXEL_SIZE
-        pixel = canvas.create_rectangle(
-            x1, y1, x2, y2,
-            fill="white",
-            outline=""
-        )
-        row_pixels.append(pixel)
-    pixels.append(row_pixels)
+    for row in range(SIZE):
+        row_pixels = []
+        for col in range(SIZE):
+            x1 = col * PIXEL_SIZE
+            y1 = row * PIXEL_SIZE
+            x2 = x1 + PIXEL_SIZE
+            y2 = y1 + PIXEL_SIZE
+            pixel = canvas.create_rectangle(
+                x1, y1, x2, y2,
+                fill="white",
+                outline=""
+            )
+            row_pixels.append(pixel)
+        pixels.append(row_pixels)
 
-tk.Button(root, text="Zeichnen", command=lambda: mode.update(value=1)).grid(
-    row=SIZE, column=0, columnspan=8
-)
-tk.Button(root, text="Radieren", command=lambda: mode.update(value=0)).grid(
-    row=SIZE, column=8, columnspan=8
-)
-tk.Button(root, text="Fertig", command=finish).grid(
-    row=SIZE + 1, column=0, columnspan=SIZE
-)
+    tk.Button(root, text="Zeichnen", command=lambda: mode.update(value=1)).grid(
+        row=SIZE, column=0, columnspan=8
+    )
+    tk.Button(root, text="Radieren", command=lambda: mode.update(value=0)).grid(
+        row=SIZE, column=8, columnspan=8
+    )
+    tk.Button(root, text="Fertig", command=finish).grid(
+        row=SIZE + 1, column=0, columnspan=SIZE
+    )
 
-root.mainloop()
+    root.mainloop()
+else:
+    finish()
