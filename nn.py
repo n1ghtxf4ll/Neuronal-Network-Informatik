@@ -177,9 +177,9 @@ def finish(label=None, result_window=None):
             return
 
         picture = grid_state.reshape(-1).astype(np.uint8)#
-        picture = use_picture(picture)
     else:
         label = arglabel
+    picture = use_picture(picture)
     out = calc_out(picture)
     if train:
         backpropagation(out, label)
@@ -267,7 +267,12 @@ def choose_target():
         ).grid(row=row, column=column, padx=5, pady=5)
 
 def use_picture(picture):
-    return np.asarray(picture, dtype=float) / 255.0
+    picture = np.asarray(picture, dtype=float)
+
+    if np.max(picture) > 1:
+        picture /= 255.0
+
+    return picture.reshape(-1, 1)
 
 if gui:
     root = tk.Tk()
