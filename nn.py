@@ -88,11 +88,17 @@ def calc_out(picture):
     return activation, activations, z_values
 
 def paint(row, col):
-    grid_state[row, col] = mode["value"]
-    canvas.itemconfigure(
-        pixels[row][col],
-        fill="black" if mode["value"] else "white"
-    )
+    for row_offset in (-1, 0, 1):
+        for col_offset in (-1, 0, 1):
+            paint_row = row + row_offset
+            paint_col = col + col_offset
+
+            if 0 <= paint_row < SIZE and 0 <= paint_col < SIZE:
+                grid_state[paint_row, paint_col] = mode["value"]
+                canvas.itemconfigure(
+                    pixels[paint_row][paint_col],
+                    fill="black" if mode["value"] else "white"
+                )
 
 def get_pixel(event):
     col = min(SIZE - 1, max(0, event.x // PIXEL_SIZE))
