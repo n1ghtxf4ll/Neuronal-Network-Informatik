@@ -19,6 +19,7 @@ parser.add_argument("--train", "-t", action="store_true", help="Trainiert")
 parser.add_argument("--picture", "-p", type=float, nargs="+")
 parser.add_argument("--label", "-l", type=int)
 parser.add_argument("--noOut", "-n", action="store_true")
+parser.add_argument("--loop", "-i", action="store_true", help="GUI nach dem Ergebnis fur weitere Zeichnungen offen halten")
 
 args = parser.parse_args()
 
@@ -33,6 +34,7 @@ gui = args.gui
 picture = args.picture
 arglabel = args.label
 noOut = args.noOut
+loop = args.loop
 
 def ReLU(z):
     return np.maximum(0, z)
@@ -195,7 +197,8 @@ def finish(label=None, result_window=None):
         result_window.destroy()
     if gui:
         show_result(out[0])
-        root.withdraw()
+        if not loop:
+            root.withdraw()
     elif noOut == False:
         print(out[0])
 
@@ -239,7 +242,14 @@ def show_result(out):
 
     def close_result():
         result_window.destroy()
-        root.destroy()
+        if loop:
+            grid_state.fill(0)
+            for row in range(SIZE):
+                for col in range(SIZE):
+                    canvas.itemconfigure(pixels[row][col], fill="white")
+            root.deiconify()
+        else:
+            root.destroy()
 
     result_window.protocol("WM_DELETE_WINDOW", close_result)
     tk.Button(
